@@ -1,0 +1,14 @@
+{
+  "id": "vscodeLauncher",
+  "name": "VSCode Launcher",
+  "description": "Quick access to recent Visual Studio Code files, folders, and projects",
+  "version": "1.0.0",
+  "author": "SR_team",
+  "icon": "code",
+  "type": "launcher",
+  "capabilities": ["recent-files", "recent-folders", "project-manager", "git-worktrees"],
+  "component": "./VSCodeLauncher.qml",
+  "settings": "./VSCodeLauncherSettings.qml",
+  "trigger": "vs",
+  "permissions": ["settings_read", "settings_write"]
+}
