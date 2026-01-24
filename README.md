@@ -20,9 +20,24 @@ A DankMaterialShell launcher plugin that provides quick access to Visual Studio 
 ## Installation
 
 ### From Plugin Registry (Recommended)
+
+#### Via DMS Settings UI
+1. Open DMS Settings with <kbd>Mod + ,</kbd>
+2. Go to the **Plugins** tab
+3. Click the **Browse** button
+4. Search for "VSCode Launcher" and click **Install**
+5. Restart your DMS session with <kbd>Mod + Shift + R</kbd>
+
+#### Via dms CLI
 ```bash
-# Coming soon - will be available via DMS plugin manager
+# Install the plugin
+dms plugins install vscodeLauncher
+
+# Restart DMS to load the plugin
+dms restart
 ```
+
+Visit [plugins.danklinux.com](https://plugins.danklinux.com) for the full plugin registry.
 
 ### Manual Installation
 ```bash
