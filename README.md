@@ -4,6 +4,8 @@
 
 A DankMaterialShell launcher plugin that provides quick access to Visual Studio Code recent files, folders, and projects with one-click opening.
 
+![Screenshot](screenshot.png)
+
 ## Features
 
 - **Recent Files** - Quick access to recently opened files from VSCode
@@ -58,6 +60,8 @@ Examples:
 - `vs project frontend` - Find projects named "frontend"
 
 ## Configuration
+
+![Settings](settings.png)
 
 Access settings via DMS Settings → Plugins → VSCode Launcher:
 
