@@ -437,13 +437,17 @@ QtObject {
 
         var count = 0;
 
-        // Add "New Window" item first
+        // Add "New Window" item always on top.
+        // _preScored bypasses DMS Scorer text matching in trigger mode,
+        // ensuring this item survives even when query doesn't match the name.
+        // In "All" mode (phase 2), DMS overwrites _preScored to 900-j anyway.
         items.push({
             name: "New Empty Window",
             comment: "Open new empty " + editorMode + " window",
             action: "newwindow",
             icon: "material:add_box",
-            categories: ["VSCode Launcher"]
+            categories: ["VSCode Launcher"],
+            _preScored: 10000
         });
         count++;
 
