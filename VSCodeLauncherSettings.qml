@@ -2,6 +2,7 @@ import QtQuick
 import qs.Common
 import qs.Widgets
 import qs.Modules.Plugins
+import qs.DCommon.Widgets
 
 PluginSettings {
     id: root
@@ -30,7 +31,7 @@ PluginSettings {
         opacity: 0.3
     }
 
-    DankDropdown {
+    DDropdown {
         id: editorDropdown
         text: "Editor"
         description: "Select your preferred code editor"

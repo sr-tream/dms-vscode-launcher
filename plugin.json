@@ -3,6 +3,7 @@
   "name": "VSCode Launcher",
   "description": "Quick access to recent Visual Studio Code files, folders, and projects",
   "version": "1.0.1",
+  "requires_dms": ">=2.0.0",
   "author": "SR_team",
   "icon": "code",
   "type": "launcher",
