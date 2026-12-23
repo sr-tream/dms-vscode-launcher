@@ -27,9 +27,8 @@ QtObject {
     property var cachedProjects: []
     property var expandedProjects: []  // Projects with worktrees expanded
 
-    // Raw data from processes
-    property string storageRawData: ""
-    property string projectsRawData: ""
+    // Set once the settings are loaded, so each file is read only once and from the right editor
+    property bool settingsLoaded: false
 
     // Worktree extraction state
     property var worktreeQueue: []
@@ -54,55 +53,25 @@ QtObject {
         "Custom": { configDir: "", executable: "" }
     })
 
-    // Timer to trigger initial load
-    property var initTimer: Timer {
-        interval: 100
-        repeat: false
-        running: true
-        onTriggered: {
-            root.refreshCache();
+    // Recent files and folders. Changing the path (editor settings) loads the new file.
+    property var storageFile: FileView {
+        path: root.settingsLoaded ? root.getStoragePath() : ""
+        printErrors: false
+        onLoaded: root.parseStorageData(text())
+        onLoadFailed: {
+            if (root.settingsLoaded)
+                console.warn("VSCodeLauncher: Failed to read", path);
         }
     }
 
-    // Process to read storage.json
-    property var storageProcess: Process {
-        command: ["cat", root.getStoragePath()]
-        running: false
-
-        stdout: SplitParser {
-            splitMarker: ""
-            onRead: function(data) {
-                root.storageRawData += data;
-            }
-        }
-
-        onExited: function(exitCode, exitStatus) {
-            if (exitCode === 0) {
-                root.parseStorageData();
-            } else {
-                console.warn("VSCodeLauncher: Failed to read storage.json, exit code:", exitCode);
-            }
-        }
-    }
-
-    // Process to read projects.json
-    property var projectsProcess: Process {
-        command: ["cat", root.getProjectsPath()]
-        running: false
-
-        stdout: SplitParser {
-            splitMarker: ""
-            onRead: function(data) {
-                root.projectsRawData += data;
-            }
-        }
-
-        onExited: function(exitCode, exitStatus) {
-            if (exitCode === 0) {
-                root.parseProjectsData();
-            } else {
-                console.warn("VSCodeLauncher: Failed to read projects.json, exit code:", exitCode);
-            }
+    // Project Manager projects
+    property var projectsFile: FileView {
+        path: root.settingsLoaded ? root.getProjectsPath() : ""
+        printErrors: false
+        onLoaded: root.parseProjectsData(text())
+        onLoadFailed: {
+            if (root.settingsLoaded)
+                console.warn("VSCodeLauncher: Failed to read", path);
         }
     }
 
@@ -136,6 +105,7 @@ QtObject {
             var maxResultsStr = pluginService.loadPluginData("vscodeLauncher", "maxResults", "50");
             maxResults = parseInt(maxResultsStr, 10) || 50;
         }
+        settingsLoaded = true;
     }
 
     function getConfigDir() {
@@ -172,19 +142,15 @@ QtObject {
         return config.executable;
     }
 
-    function refreshCache() {
-        // Clear accumulated data before reading
-        storageRawData = "";
-        projectsRawData = "";
-        
-        storageProcess.command = ["cat", getStoragePath()];
-        projectsProcess.command = ["cat", getProjectsPath()];
-        storageProcess.running = true;
-        projectsProcess.running = true;
+    // DMS creates the plugin on the first query, before the files are loaded, and only
+    // listens to requestLauncherUpdate to refresh the results.
+    function notifyLauncher() {
+        itemsChanged();
+        if (pluginService && pluginService.requestLauncherUpdate)
+            pluginService.requestLauncherUpdate("vscodeLauncher");
     }
 
-    function parseStorageData() {
-        var data = storageRawData;
+    function parseStorageData(data) {
         if (!data || data.length === 0) {
             cachedFiles = [];
             cachedFolders = [];
@@ -228,7 +194,7 @@ QtObject {
 
             cachedFiles = files;
             cachedFolders = folders;
-            itemsChanged();
+            notifyLauncher();
         } catch (e) {
             console.warn("VSCodeLauncher: Error parsing storage.json:", e);
             cachedFiles = [];
@@ -236,8 +202,7 @@ QtObject {
         }
     }
 
-    function parseProjectsData() {
-        var data = projectsRawData;
+    function parseProjectsData(data) {
         if (!data || data.length === 0) {
             cachedProjects = [];
             expandedProjects = [];
@@ -266,11 +231,11 @@ QtObject {
             if (extractWorktrees && result.length > 0) {
                 // Immediately show projects, then lazily extract worktrees
                 expandedProjects = result.slice();  // Copy original projects first
-                itemsChanged();  // Show immediately
+                notifyLauncher();  // Show immediately
                 startWorktreeExtraction();
             } else {
                 expandedProjects = result;
-                itemsChanged();
+                notifyLauncher();
             }
         } catch (e) {
             console.warn("VSCodeLauncher: Error parsing projects.json:", e);
@@ -365,7 +330,7 @@ QtObject {
                 }
                 
                 expandedProjects = newExpanded;
-                itemsChanged();  // Update UI after each project's worktrees are loaded
+                notifyLauncher();  // Update UI after each project's worktrees are loaded
             }
         }
 
@@ -544,12 +509,11 @@ QtObject {
     onTriggerChanged: {
         if (!pluginService) return;
         pluginService.savePluginData("vscodeLauncher", "trigger", trigger);
-        itemsChanged();
+        notifyLauncher();
     }
 
     onEditorModeChanged: {
         if (!pluginService) return;
         pluginService.savePluginData("vscodeLauncher", "editorMode", editorMode);
-        refreshCache();
     }
 }
